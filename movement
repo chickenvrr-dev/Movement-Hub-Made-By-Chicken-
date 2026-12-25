@@ -1672,3 +1672,136 @@ print("       NIGHT HUB V7 ULTIMATE")
 print("       MIDNIGHT BLUE EDITION")
 print("       SUCCESSFULLY LOADED")
 print("====================================")
+
+-- NIGHT HUB V8 - AIM LOCK SETTINGS
+
+Settings.AimLock = false
+Settings.AimSmoothness = 15
+Settings.AimDistance = 300
+
+Defaults.AimSmoothness = 15
+Defaults.AimDistance = 300
+
+local aimLockConnection = nil
+local currentAimTarget = nil
+
+-- AIM LOCK ENGINE
+
+local function stopAimLock()
+    if aimLockConnection then
+        aimLockConnection:Disconnect()
+        aimLockConnection = nil
+    end
+
+    currentAimTarget = nil
+end
+
+local function startAimLock()
+    stopAimLock()
+
+    aimLockConnection = RunService.RenderStepped:Connect(function()
+        if not Settings.AimLock then
+            stopAimLock()
+            return
+        end
+
+        local camera = Workspace.CurrentCamera
+        if not camera then return end
+
+        local closestTarget = nil
+        local closestDistance = Settings.AimDistance
+
+        for _, target in ipairs(Players:GetPlayers()) do
+            if target ~= player and target.Character then
+                local targetHumanoid =
+                    target.Character:FindFirstChildOfClass("Humanoid")
+
+                local targetHead =
+                    target.Character:FindFirstChild("Head")
+
+                if targetHumanoid
+                    and targetHumanoid.Health > 0
+                    and targetHead then
+
+                    local distance =
+                        (camera.CFrame.Position - targetHead.Position).Magnitude
+
+                    if distance < closestDistance then
+                        closestDistance = distance
+                        closestTarget = targetHead
+                    end
+                end
+            end
+        end
+
+        currentAimTarget = closestTarget
+
+        if closestTarget then
+            local targetCFrame = CFrame.lookAt(
+                camera.CFrame.Position,
+                closestTarget.Position
+            )
+
+            local smoothness = math.clamp(
+                Settings.AimSmoothness / 100,
+                0.01,
+                1
+            )
+
+            camera.CFrame = camera.CFrame:Lerp(
+                targetCFrame,
+                smoothness
+            )
+        end
+    end)
+end
+
+-- NIGHT HUB V8 - PLAYER TAB INTEGRATION
+
+createHeading(
+    playerPage,
+    "AIM ASSIST",
+    "CAMERA TARGETING CONTROLS"
+)
+
+toggleRefresh.AimLock = createToggle(
+    playerPage,
+    "Aim Lock",
+    "AimLock",
+    function(enabled)
+        if enabled then
+            startAimLock()
+        else
+            stopAimLock()
+        end
+    end
+)
+
+createSlider(
+    playerPage,
+    "Aim Smoothness",
+    "AimSmoothness",
+    1,
+    100
+)
+
+createSlider(
+    playerPage,
+    "Aim Distance",
+    "AimDistance",
+    50,
+    1000
+)
+
+-- CLEANUP
+
+gui.Destroying:Connect(function()
+    Settings.AimLock = false
+    stopAimLock()
+end)
+
+print("====================================")
+print("       NIGHT HUB V8")
+print("       AIM LOCK EDITION")
+print("       SUCCESSFULLY LOADED")
+print("====================================")
