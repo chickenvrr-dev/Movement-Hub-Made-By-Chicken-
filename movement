@@ -1,0 +1,1674 @@
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+local Stats = game:GetService("Stats")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+local Themes = {
+    Blue = Color3.fromRGB(30,130,255),
+    Purple = Color3.fromRGB(155,85,255),
+    Red = Color3.fromRGB(245,65,85),
+    Cyan = Color3.fromRGB(0,210,220)
+}
+
+local C = {
+    Background = Color3.fromRGB(6,10,20),
+    Panel = Color3.fromRGB(13,20,35),
+    PanelLight = Color3.fromRGB(21,34,55),
+    Accent = Themes.Blue,
+    White = Color3.fromRGB(235,245,255),
+    Gray = Color3.fromRGB(100,115,140),
+    Green = Color3.fromRGB(45,205,125),
+    Red = Color3.fromRGB(235,65,80)
+}
+
+local function setTheme(name)
+    if not Themes[name] then return end
+
+    C.Accent = Themes[name]
+
+    mainStroke.Color = C.Accent
+    headerLine.BackgroundColor3 = C.Accent
+
+    for _,obj in ipairs(gui:GetDescendants()) do
+        if obj:IsA("UIStroke") then
+            if obj.Name == "AccentStroke" then
+                obj.Color = C.Accent
+            end
+        elseif obj.Name == "AccentElement" then
+            obj.BackgroundColor3 = C.Accent
+        end
+    end
+end
+
+local Settings = {
+    Fly = false,
+    Noclip = false,
+    InfiniteJump = false,
+    ESP = false,
+    Sprint = false,
+    CameraShake = false,
+    FirstPerson = false,
+    TeamColors = true,
+    ESPNames = true,
+    ESPDistance = true,
+
+    FlySpeed = 60,
+    WalkSpeed = 16,
+    SprintSpeed = 32,
+    JumpPower = 50,
+    Gravity = 196,
+    FOV = 70,
+    ESPTransparency = 0.65
+}
+
+local Defaults = {
+    FlySpeed = 60,
+    WalkSpeed = 16,
+    SprintSpeed = 32,
+    JumpPower = 50,
+    Gravity = 196,
+    FOV = 70,
+    ESPTransparency = 0.65
+}
+
+local SNAP_DISTANCE = 3
+
+local presets = {}
+
+local character
+local humanoid
+local root
+
+local function getCharacter()
+    character = player.Character
+
+    if character then
+        humanoid = character:FindFirstChildOfClass("Humanoid")
+        root = character:FindFirstChild("HumanoidRootPart")
+    end
+end
+
+getCharacter()
+
+local old = playerGui:FindFirstChild("NightHubV7")
+
+if old then
+    old:Destroy()
+end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "NightHubV7"
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 100
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Parent = playerGui
+
+local main = Instance.new("Frame")
+main.Name = "Main"
+main.Size = UDim2.fromOffset(670,490)
+main.Position = UDim2.new(.5,-335,.5,-245)
+main.BackgroundColor3 = C.Background
+main.BorderSizePixel = 0
+main.ClipsDescendants = true
+main.Parent = gui
+
+Instance.new("UICorner",main).CornerRadius =
+    UDim.new(0,10)
+
+local mainStroke = Instance.new("UIStroke")
+mainStroke.Name = "AccentStroke"
+mainStroke.Color = C.Accent
+mainStroke.Thickness = 1.5
+mainStroke.Parent = main
+
+local header = Instance.new("Frame")
+header.Size = UDim2.new(1,0,0,60)
+header.BackgroundColor3 = C.Panel
+header.BorderSizePixel = 0
+header.Parent = main
+
+local headerLine = Instance.new("Frame")
+headerLine.Name = "AccentElement"
+headerLine.Size = UDim2.new(1,0,0,2)
+headerLine.Position = UDim2.new(0,0,1,-2)
+headerLine.BackgroundColor3 = C.Accent
+headerLine.BorderSizePixel = 0
+headerLine.Parent = header
+
+local logo = Instance.new("Frame")
+logo.Size = UDim2.fromOffset(36,36)
+logo.Position = UDim2.fromOffset(14,11)
+logo.BackgroundColor3 = C.Accent
+logo.Parent = header
+
+Instance.new("UICorner",logo).CornerRadius =
+    UDim.new(0,7)
+
+local logoText = Instance.new("TextLabel")
+logoText.Size = UDim2.fromScale(1,1)
+logoText.BackgroundTransparency = 1
+logoText.Text = "N"
+logoText.TextColor3 = C.White
+logoText.Font = Enum.Font.GothamBlack
+logoText.TextSize = 23
+logoText.Parent = logo
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.fromOffset(230,27)
+title.Position = UDim2.fromOffset(59,7)
+title.BackgroundTransparency = 1
+title.Text = "NIGHT HUB"
+title.TextColor3 = C.White
+title.Font = Enum.Font.GothamBlack
+title.TextSize = 20
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = header
+
+local subtitle = Instance.new("TextLabel")
+subtitle.Size = UDim2.fromOffset(250,17)
+subtitle.Position = UDim2.fromOffset(60,33)
+subtitle.BackgroundTransparency = 1
+subtitle.Text = "V7 / MIDNIGHT BLUE ULTIMATE"
+subtitle.TextColor3 = C.Accent
+subtitle.Font = Enum.Font.GothamBold
+subtitle.TextSize = 9
+subtitle.TextXAlignment = Enum.TextXAlignment.Left
+subtitle.Parent = header
+
+local function headerButton(symbol,x,color)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.fromOffset(34,32)
+    b.Position = UDim2.new(1,x,0,13)
+    b.BackgroundColor3 = C.PanelLight
+    b.Text = symbol
+    b.TextColor3 = color or C.White
+    b.Font = Enum.Font.GothamBold
+    b.TextSize = 17
+    b.AutoButtonColor = false
+    b.Parent = header
+
+    Instance.new("UICorner",b).CornerRadius =
+        UDim.new(0,6)
+
+    return b
+end
+
+local minimize = headerButton("—",-87)
+local close = headerButton("×",-45,C.Red)
+
+local minimized = false
+
+minimize.MouseButton1Click:Connect(function()
+    minimized = not minimized
+
+    TweenService:Create(main,TweenInfo.new(.25),{
+        Size = minimized
+            and UDim2.fromOffset(670,60)
+            or UDim2.fromOffset(670,490)
+    }):Play()
+
+    minimize.Text = minimized and "+" or "—"
+end)
+
+local dragArea = Instance.new("TextButton")
+dragArea.Size = UDim2.new(1,-130,1,0)
+dragArea.BackgroundTransparency = 1
+dragArea.Text = ""
+dragArea.Parent = header
+
+local dragging = false
+local dragStart
+local startPosition
+
+dragArea.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+
+        dragging = true
+        dragStart = input.Position
+        startPosition = main.Position
+    end
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if dragging and (
+        input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch
+    ) then
+
+        local delta = input.Position-dragStart
+
+        main.Position = UDim2.new(
+            startPosition.X.Scale,
+            startPosition.X.Offset+delta.X,
+            startPosition.Y.Scale,
+            startPosition.Y.Offset+delta.Y
+        )
+    end
+end)
+
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end)
+
+local sidebar = Instance.new("Frame")
+sidebar.Size = UDim2.new(0,155,1,-60)
+sidebar.Position = UDim2.fromOffset(0,60)
+sidebar.BackgroundColor3 = C.Panel
+sidebar.BorderSizePixel = 0
+sidebar.Parent = main
+
+local navTitle = Instance.new("TextLabel")
+navTitle.Size = UDim2.new(1,-20,0,25)
+navTitle.Position = UDim2.fromOffset(12,8)
+navTitle.BackgroundTransparency = 1
+navTitle.Text = "NAVIGATION"
+navTitle.TextColor3 = C.Gray
+navTitle.Font = Enum.Font.GothamBold
+navTitle.TextSize = 10
+navTitle.TextXAlignment = Enum.TextXAlignment.Left
+navTitle.Parent = sidebar
+
+local content = Instance.new("Frame")
+content.Size = UDim2.new(1,-155,1,-60)
+content.Position = UDim2.fromOffset(155,60)
+content.BackgroundTransparency = 1
+content.ClipsDescendants = true
+content.Parent = main
+
+local pages = {}
+local tabButtons = {}
+
+local function createPage(name)
+
+    local page = Instance.new("ScrollingFrame")
+    page.Name = name
+    page.Size = UDim2.fromScale(1,1)
+    page.BackgroundTransparency = 1
+    page.BorderSizePixel = 0
+    page.ScrollBarThickness = 3
+    page.ScrollBarImageColor3 = C.Accent
+    page.CanvasSize = UDim2.new()
+    page.Visible = false
+    page.Parent = content
+
+    local padding = Instance.new("UIPadding")
+    padding.PaddingTop = UDim.new(0,15)
+    padding.PaddingBottom = UDim.new(0,15)
+    padding.PaddingLeft = UDim.new(0,15)
+    padding.PaddingRight = UDim.new(0,15)
+    padding.Parent = page
+
+    local layout = Instance.new("UIListLayout")
+    layout.Padding = UDim.new(0,10)
+    layout.Parent = page
+
+    layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+        page.CanvasSize = UDim2.fromOffset(
+            0,layout.AbsoluteContentSize.Y+30
+        )
+    end)
+
+    pages[name] = page
+    return page
+end
+
+local movement = createPage("Movement")
+local playerPage = createPage("Player")
+local visuals = createPage("Visuals")
+local settingsPage = createPage("Settings")
+
+local function createHeading(page,name,description)
+
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(1,0,0,45)
+    frame.BackgroundTransparency = 1
+    frame.Parent = page
+
+    local heading = Instance.new("TextLabel")
+    heading.Size = UDim2.new(1,0,0,25)
+    heading.BackgroundTransparency = 1
+    heading.Text = name
+    heading.TextColor3 = C.White
+    heading.Font = Enum.Font.GothamBlack
+    heading.TextSize = 18
+    heading.TextXAlignment = Enum.TextXAlignment.Left
+    heading.Parent = frame
+
+    local sub = Instance.new("TextLabel")
+    sub.Size = UDim2.new(1,0,0,15)
+    sub.Position = UDim2.fromOffset(0,26)
+    sub.BackgroundTransparency = 1
+    sub.Text = description
+    sub.TextColor3 = C.Gray
+    sub.Font = Enum.Font.GothamMedium
+    sub.TextSize = 9
+    sub.TextXAlignment = Enum.TextXAlignment.Left
+    sub.Parent = frame
+end
+
+createHeading(movement,"MOVEMENT","MOVEMENT CONTROL")
+createHeading(playerPage,"PLAYER","CHARACTER & CAMERA")
+createHeading(visuals,"VISUALS","PLAYER VISUALIZATION")
+createHeading(settingsPage,"SETTINGS","CUSTOMIZE YOUR HUB")
+
+local tabInfo = {
+    {"Movement","»",42},
+    {"Player","◆",88},
+    {"Visuals","◉",134},
+    {"Settings","⚙",180}
+}
+
+local function switchPage(name)
+
+    for pageName,page in pairs(pages) do
+        page.Visible = pageName == name
+    end
+
+    for tabName,button in pairs(tabButtons) do
+
+        local active = tabName == name
+
+        TweenService:Create(button,TweenInfo.new(.15),{
+            BackgroundColor3 = active and C.PanelLight or C.Panel
+        }):Play()
+
+        local text = button:FindFirstChild("TabText")
+
+        if text then
+            text.TextColor3 = active and C.Accent or C.White
+        end
+    end
+end
+
+for _,info in ipairs(tabInfo) do
+
+    local name,icon,y = info[1],info[2],info[3]
+
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(1,-16,0,38)
+    b.Position = UDim2.fromOffset(8,y)
+    b.BackgroundColor3 = C.Panel
+    b.Text = ""
+    b.AutoButtonColor = false
+    b.Parent = sidebar
+
+    Instance.new("UICorner",b).CornerRadius =
+        UDim.new(0,6)
+
+    local iconLabel = Instance.new("TextLabel")
+    iconLabel.Size = UDim2.fromOffset(30,38)
+    iconLabel.Position = UDim2.fromOffset(7,0)
+    iconLabel.BackgroundTransparency = 1
+    iconLabel.Text = icon
+    iconLabel.TextColor3 = C.Accent
+    iconLabel.Font = Enum.Font.GothamBold
+    iconLabel.TextSize = 15
+    iconLabel.Parent = b
+
+    local text = Instance.new("TextLabel")
+    text.Name = "TabText"
+    text.Size = UDim2.new(1,-42,1,0)
+    text.Position = UDim2.fromOffset(38,0)
+    text.BackgroundTransparency = 1
+    text.Text = name
+    text.TextColor3 = C.White
+    text.Font = Enum.Font.GothamBold
+    text.TextSize = 12
+    text.TextXAlignment = Enum.TextXAlignment.Left
+    text.Parent = b
+
+    b.MouseButton1Click:Connect(function()
+        switchPage(name)
+    end)
+
+    tabButtons[name] = b
+end
+
+switchPage("Movement")
+
+local sliderRefresh = {}
+local toggleRefresh = {}
+
+local function createToggle(page,name,key,callback)
+
+    local button = Instance.new("TextButton")
+    button.Size = UDim2.new(1,0,0,48)
+    button.BackgroundColor3 = C.Panel
+    button.Text = ""
+    button.AutoButtonColor = false
+    button.Parent = page
+
+    Instance.new("UICorner",button).CornerRadius =
+        UDim.new(0,7)
+
+    local stroke = Instance.new("UIStroke")
+    stroke.Name = "AccentStroke"
+    stroke.Color = C.Gray
+    stroke.Transparency = .8
+    stroke.Parent = button
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1,-90,1,0)
+    label.Position = UDim2.fromOffset(12,0)
+    label.BackgroundTransparency = 1
+    label.Text = name
+    label.TextColor3 = C.White
+    label.Font = Enum.Font.GothamBold
+    label.TextSize = 12
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = button
+
+    local switch = Instance.new("Frame")
+    switch.Size = UDim2.fromOffset(42,22)
+    switch.Position = UDim2.new(1,-54,.5,-11)
+    switch.BackgroundColor3 = C.Gray
+    switch.Parent = button
+
+    Instance.new("UICorner",switch).CornerRadius =
+        UDim.new(1,0)
+
+    local knob = Instance.new("Frame")
+    knob.Size = UDim2.fromOffset(16,16)
+    knob.Position = UDim2.fromOffset(3,3)
+    knob.BackgroundColor3 = C.White
+    knob.Parent = switch
+
+    Instance.new("UICorner",knob).CornerRadius =
+        UDim.new(1,0)
+
+    local function update()
+
+        local enabled = Settings[key]
+
+        TweenService:Create(switch,TweenInfo.new(.2),{
+            BackgroundColor3 = enabled and C.Accent or C.Gray
+        }):Play()
+
+        TweenService:Create(knob,TweenInfo.new(.2),{
+            Position = enabled
+                and UDim2.fromOffset(23,3)
+                or UDim2.fromOffset(3,3)
+        }):Play()
+
+        TweenService:Create(stroke,TweenInfo.new(.2),{
+            Color = enabled and C.Accent or C.Gray,
+            Transparency = enabled and .2 or .8
+        }):Play()
+    end
+
+    local function toggle()
+
+        Settings[key] = not Settings[key]
+        update()
+
+        if callback then
+            callback(Settings[key])
+        end
+    end
+
+    button.MouseButton1Click:Connect(toggle)
+
+    button.MouseEnter:Connect(function()
+        TweenService:Create(button,TweenInfo.new(.15),{
+            BackgroundColor3 = C.PanelLight
+        }):Play()
+    end)
+
+    button.MouseLeave:Connect(function()
+        TweenService:Create(button,TweenInfo.new(.15),{
+            BackgroundColor3 = C.Panel
+        }):Play()
+    end)
+
+    update()
+
+    return update
+end
+
+local function createSlider(page,name,key,min,max,callback)
+
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(1,0,0,82)
+    frame.BackgroundColor3 = C.Panel
+    frame.Parent = page
+
+    Instance.new("UICorner",frame).CornerRadius =
+        UDim.new(0,7)
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1,-24,0,25)
+    label.Position = UDim2.fromOffset(12,5)
+    label.BackgroundTransparency = 1
+    label.TextColor3 = C.White
+    label.Font = Enum.Font.GothamBold
+    label.TextSize = 12
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = frame
+
+    local bar = Instance.new("Frame")
+    bar.Size = UDim2.new(1,-30,0,5)
+    bar.Position = UDim2.fromOffset(15,55)
+    bar.BackgroundColor3 = C.Gray
+    bar.BorderSizePixel = 0
+    bar.Parent = frame
+
+    Instance.new("UICorner",bar).CornerRadius =
+        UDim.new(1,0)
+
+    local fill = Instance.new("Frame")
+    fill.BackgroundColor3 = C.Accent
+    fill.BorderSizePixel = 0
+    fill.Parent = bar
+
+    Instance.new("UICorner",fill).CornerRadius =
+        UDim.new(1,0)
+
+    local defaultValue = Defaults[key]
+    local defaultPercent = (defaultValue-min)/(max-min)
+
+    local marker = Instance.new("Frame")
+    marker.Size = UDim2.fromOffset(3,17)
+    marker.AnchorPoint = Vector2.new(.5,.5)
+    marker.Position = UDim2.new(defaultPercent,0,.5,0)
+    marker.BackgroundColor3 = C.Green
+    marker.ZIndex = 3
+    marker.Parent = bar
+
+    local markerLabel = Instance.new("TextLabel")
+    markerLabel.Size = UDim2.fromOffset(55,12)
+    markerLabel.AnchorPoint = Vector2.new(.5,1)
+    markerLabel.Position = UDim2.new(defaultPercent,0,0,-5)
+    markerLabel.BackgroundTransparency = 1
+    markerLabel.Text = "DEFAULT"
+    markerLabel.TextColor3 = C.Green
+    markerLabel.Font = Enum.Font.GothamBold
+    markerLabel.TextSize = 8
+    markerLabel.ZIndex = 4
+    markerLabel.Parent = bar
+
+    local knob = Instance.new("Frame")
+    knob.Size = UDim2.fromOffset(13,13)
+    knob.AnchorPoint = Vector2.new(.5,.5)
+    knob.BackgroundColor3 = C.White
+    knob.Position = UDim2.fromScale(0,.5)
+    knob.ZIndex = 4
+    knob.Parent = bar
+
+    Instance.new("UICorner",knob).CornerRadius =
+        UDim.new(1,0)
+
+    local knobStroke = Instance.new("UIStroke")
+    knobStroke.Name = "AccentStroke"
+    knobStroke.Color = C.Accent
+    knobStroke.Thickness = 2
+    knobStroke.Parent = knob
+
+    local hitbox = Instance.new("TextButton")
+    hitbox.Size = UDim2.new(1,0,0,30)
+    hitbox.Position = UDim2.new(0,0,.5,-15)
+    hitbox.BackgroundTransparency = 1
+    hitbox.Text = ""
+    hitbox.ZIndex = 5
+    hitbox.Parent = bar
+
+    local sliding = false
+
+    local function update(value,animate)
+
+        value = math.clamp(
+            math.floor(value+.5),
+            min,
+            max
+        )
+
+        Settings[key] = value
+
+        local percent = (value-min)/(max-min)
+
+        local duration = animate and .08 or 0
+
+        TweenService:Create(fill,TweenInfo.new(duration),{
+            Size = UDim2.fromScale(percent,1)
+        }):Play()
+
+        TweenService:Create(knob,TweenInfo.new(duration),{
+            Position = UDim2.fromScale(percent,.5)
+        }):Play()
+
+        label.Text = name.."  /  "..value
+
+        if callback then
+            callback(value)
+        end
+    end
+
+    local function fromX(x)
+
+        if bar.AbsoluteSize.X <= 0 then return end
+
+        local percent = math.clamp(
+            (x-bar.AbsolutePosition.X)/bar.AbsoluteSize.X,
+            0,
+            1
+        )
+
+        local value = min+percent*(max-min)
+
+        if math.abs(value-defaultValue) <= SNAP_DISTANCE then
+            value = defaultValue
+        end
+
+        update(value,true)
+    end
+
+    hitbox.InputBegan:Connect(function(input)
+
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+
+            sliding = true
+            fromX(input.Position.X)
+        end
+    end)
+
+    UIS.InputChanged:Connect(function(input)
+
+        if sliding and (
+            input.UserInputType == Enum.UserInputType.MouseMovement
+            or input.UserInputType == Enum.UserInputType.Touch
+        ) then
+
+            fromX(input.Position.X)
+        end
+    end)
+
+    UIS.InputEnded:Connect(function(input)
+
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+
+            sliding = false
+        end
+    end)
+
+    sliderRefresh[key] = function(value)
+        update(value,false)
+        knobStroke.Color = C.Accent
+    end
+
+    update(Settings[key],false)
+end
+
+local flyVelocity
+local flyAttachment
+local flyOrientation
+local flyConnection
+
+local function stopFly()
+
+    if flyConnection then
+        flyConnection:Disconnect()
+        flyConnection = nil
+    end
+
+    if flyVelocity then
+        flyVelocity:Destroy()
+        flyVelocity = nil
+    end
+
+    if flyOrientation then
+        flyOrientation:Destroy()
+        flyOrientation = nil
+    end
+
+    if flyAttachment then
+        flyAttachment:Destroy()
+        flyAttachment = nil
+    end
+
+    if root then
+        root.AssemblyAngularVelocity = Vector3.zero
+    end
+
+    if humanoid then
+        humanoid.PlatformStand = false
+        humanoid.AutoRotate = true
+    end
+end
+
+local function startFly()
+
+    stopFly()
+
+    getCharacter()
+
+    if not root or not humanoid then
+        Settings.Fly = false
+        return
+    end
+
+    humanoid.AutoRotate = false
+    humanoid.PlatformStand = true
+
+    flyAttachment = Instance.new("Attachment")
+    flyAttachment.Parent = root
+
+    flyVelocity = Instance.new("LinearVelocity")
+    flyVelocity.Attachment0 = flyAttachment
+    flyVelocity.RelativeTo = Enum.ActuatorRelativeTo.World
+    flyVelocity.MaxForce = 1000000
+    flyVelocity.VectorVelocity = Vector3.zero
+    flyVelocity.Parent = root
+
+    flyOrientation = Instance.new("AlignOrientation")
+    flyOrientation.Mode = Enum.OrientationAlignmentMode.OneAttachment
+    flyOrientation.Attachment0 = flyAttachment
+    flyOrientation.MaxTorque = 1000000
+    flyOrientation.Responsiveness = 20
+    flyOrientation.Parent = root
+
+    flyConnection = RunService.RenderStepped:Connect(function()
+
+        if not Settings.Fly or not root or not root.Parent then
+            stopFly()
+            return
+        end
+
+        local camera = Workspace.CurrentCamera
+        if not camera then return end
+
+        local direction = Vector3.zero
+
+        if UIS:IsKeyDown(Enum.KeyCode.W) then
+            direction += camera.CFrame.LookVector
+        end
+
+        if UIS:IsKeyDown(Enum.KeyCode.S) then
+            direction -= camera.CFrame.LookVector
+        end
+
+        if UIS:IsKeyDown(Enum.KeyCode.A) then
+            direction -= camera.CFrame.RightVector
+        end
+
+        if UIS:IsKeyDown(Enum.KeyCode.D) then
+            direction += camera.CFrame.RightVector
+        end
+
+        if UIS:IsKeyDown(Enum.KeyCode.Space) then
+            direction += Vector3.yAxis
+        end
+
+        if UIS:IsKeyDown(Enum.KeyCode.LeftControl) then
+            direction -= Vector3.yAxis
+        end
+
+        flyVelocity.VectorVelocity =
+            direction.Magnitude > 0
+            and direction.Unit*Settings.FlySpeed
+            or Vector3.zero
+
+        local look = camera.CFrame.LookVector
+        local flatLook = Vector3.new(look.X,0,look.Z)
+
+        if flatLook.Magnitude > .001 then
+            flyOrientation.CFrame = CFrame.lookAt(
+                Vector3.zero,
+                flatLook.Unit
+            )
+        end
+
+        root.AssemblyAngularVelocity = Vector3.zero
+    end)
+end
+
+local noclipConnection
+local originalCollisions = {}
+
+local function stopNoclip()
+
+    if noclipConnection then
+        noclipConnection:Disconnect()
+        noclipConnection = nil
+    end
+
+    for part,original in pairs(originalCollisions) do
+        if part and part.Parent then
+            part.CanCollide = original
+        end
+    end
+
+    table.clear(originalCollisions)
+end
+
+local function startNoclip()
+
+    stopNoclip()
+
+    noclipConnection = RunService.Stepped:Connect(function()
+
+        if not Settings.Noclip then
+            stopNoclip()
+            return
+        end
+
+        if not character then return end
+
+        for _,part in ipairs(character:GetDescendants()) do
+
+            if part:IsA("BasePart") then
+
+                if originalCollisions[part] == nil then
+                    originalCollisions[part] = part.CanCollide
+                end
+
+                part.CanCollide = false
+            end
+        end
+    end)
+end
+
+local espObjects = {}
+
+local function getESPColor(target)
+
+    if Settings.TeamColors
+        and player.Team
+        and target.Team == player.Team then
+
+        return Color3.fromRGB(55,220,130)
+    end
+
+    if Settings.TeamColors and target.Team then
+        return target.TeamColor.Color
+    end
+
+    return C.Accent
+end
+
+local function removeESP(target)
+
+    local data = espObjects[target]
+
+    if data then
+        if data.highlight then
+            data.highlight:Destroy()
+        end
+
+        if data.billboard then
+            data.billboard:Destroy()
+        end
+
+        espObjects[target] = nil
+    end
+end
+
+local function addESP(target)
+
+    if target == player or not Settings.ESP then return end
+    if not target.Character then return end
+
+    removeESP(target)
+
+    local char = target.Character
+
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "NightHubESP"
+    highlight.Adornee = char
+    highlight.FillColor = getESPColor(target)
+    highlight.OutlineColor = getESPColor(target)
+    highlight.FillTransparency = Settings.ESPTransparency
+    highlight.OutlineTransparency = 0
+    highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+    highlight.Parent = gui
+
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "NightHubLabel"
+    billboard.Adornee = char:FindFirstChild("Head")
+        or char:FindFirstChild("HumanoidRootPart")
+    billboard.Size = UDim2.fromOffset(160,38)
+    billboard.StudsOffset = Vector3.new(0,2.5,0)
+    billboard.AlwaysOnTop = false
+    billboard.Parent = gui
+
+    local text = Instance.new("TextLabel")
+    text.Size = UDim2.fromScale(1,1)
+    text.BackgroundTransparency = 1
+    text.TextColor3 = getESPColor(target)
+    text.TextStrokeTransparency = .25
+    text.Font = Enum.Font.GothamBold
+    text.TextSize = 11
+    text.Parent = billboard
+
+    espObjects[target] = {
+        highlight = highlight,
+        billboard = billboard,
+        text = text
+    }
+end
+
+local function updateESP(enabled)
+
+    for target in pairs(espObjects) do
+        removeESP(target)
+    end
+
+    if enabled then
+        for _,target in ipairs(Players:GetPlayers()) do
+            addESP(target)
+        end
+    end
+end
+
+local function refreshESP()
+
+    for target in pairs(espObjects) do
+
+        local data = espObjects[target]
+
+        if data and data.highlight then
+            local color = getESPColor(target)
+
+            data.highlight.FillColor = color
+            data.highlight.OutlineColor = color
+            data.highlight.FillTransparency = Settings.ESPTransparency
+
+            data.text.TextColor3 = color
+            data.text.Visible = Settings.ESPNames or Settings.ESPDistance
+        end
+    end
+end
+
+local function trackPlayer(target)
+
+    if target == player then return end
+
+    target.CharacterAdded:Connect(function()
+        task.wait(.5)
+        addESP(target)
+    end)
+
+    if target.Character then
+        addESP(target)
+    end
+end
+
+for _,target in ipairs(Players:GetPlayers()) do
+    trackPlayer(target)
+end
+
+Players.PlayerAdded:Connect(trackPlayer)
+Players.PlayerRemoving:Connect(removeESP)
+
+local function createActionButton(page,name,callback)
+
+    local button = Instance.new("TextButton")
+    button.Size = UDim2.new(1,0,0,43)
+    button.BackgroundColor3 = C.Panel
+    button.Text = name
+    button.TextColor3 = C.White
+    button.Font = Enum.Font.GothamBold
+    button.TextSize = 11
+    button.AutoButtonColor = false
+    button.Parent = page
+
+    Instance.new("UICorner",button).CornerRadius =
+        UDim.new(0,7)
+
+    local stroke = Instance.new("UIStroke")
+    stroke.Name = "AccentStroke"
+    stroke.Color = C.Accent
+    stroke.Transparency = .6
+    stroke.Parent = button
+
+    button.MouseEnter:Connect(function()
+        TweenService:Create(button,TweenInfo.new(.15),{
+            BackgroundColor3 = C.PanelLight
+        }):Play()
+    end)
+
+    button.MouseLeave:Connect(function()
+        TweenService:Create(button,TweenInfo.new(.15),{
+            BackgroundColor3 = C.Panel
+        }):Play()
+    end)
+
+    button.MouseButton1Click:Connect(callback)
+
+    return button
+end
+
+local sliderRefresh = sliderRefresh or {}
+local toggleRefresh = toggleRefresh or {}
+
+toggleRefresh.Fly = createToggle(
+    movement,
+    "Fly",
+    "Fly",
+    function(enabled)
+        if enabled then
+            startFly()
+        else
+            stopFly()
+        end
+    end
+)
+
+createSlider(
+    movement,
+    "Fly Speed",
+    "FlySpeed",
+    10,
+    150
+)
+
+toggleRefresh.Noclip = createToggle(
+    movement,
+    "Noclip",
+    "Noclip",
+    function(enabled)
+        if enabled then
+            startNoclip()
+        else
+            stopNoclip()
+        end
+    end
+)
+
+toggleRefresh.InfiniteJump = createToggle(
+    movement,
+    "Infinite Jump",
+    "InfiniteJump"
+)
+
+createSlider(
+    movement,
+    "WalkSpeed",
+    "WalkSpeed",
+    1,
+    200,
+    function(value)
+        if humanoid and not sprintHeld then
+            humanoid.WalkSpeed = value
+        end
+    end
+)
+
+createSlider(
+    movement,
+    "JumpPower",
+    "JumpPower",
+    1,
+    200,
+    function(value)
+        if humanoid then
+            humanoid.UseJumpPower = true
+            humanoid.JumpPower = value
+        end
+    end
+)
+
+createSlider(
+    movement,
+    "Sprint Speed",
+    "SprintSpeed",
+    16,
+    100
+)
+
+createSlider(
+    playerPage,
+    "Gravity",
+    "Gravity",
+    20,
+    300,
+    function(value)
+        Workspace.Gravity = value
+    end
+)
+
+createSlider(
+    playerPage,
+    "Camera FOV",
+    "FOV",
+    50,
+    120,
+    function(value)
+        local camera = Workspace.CurrentCamera
+
+        if camera then
+            camera.FieldOfView = value
+        end
+    end
+)
+
+local shakeConnection
+local shakeTime = 0
+
+local function updateCameraShake(enabled)
+
+    if shakeConnection then
+        shakeConnection:Disconnect()
+        shakeConnection = nil
+    end
+
+    if not enabled then return end
+
+    shakeConnection = RunService.RenderStepped:Connect(function(dt)
+
+        if not Settings.CameraShake then return end
+
+        if not humanoid or humanoid.MoveDirection.Magnitude < .1 then
+            shakeTime = 0
+            return
+        end
+
+        shakeTime += dt*8
+
+        local camera = Workspace.CurrentCamera
+
+        if camera then
+            local x = math.sin(shakeTime)*.025
+            local y = math.cos(shakeTime*2)*.02
+
+            camera.CFrame = camera.CFrame*CFrame.new(x,y,0)
+        end
+    end)
+end
+
+toggleRefresh.CameraShake = createToggle(
+    playerPage,
+    "Camera Shake",
+    "CameraShake",
+    updateCameraShake
+)
+
+toggleRefresh.FirstPerson = createToggle(
+    playerPage,
+    "First Person",
+    "FirstPerson",
+    function(enabled)
+
+        player.CameraMode = enabled
+            and Enum.CameraMode.LockFirstPerson
+            or Enum.CameraMode.Classic
+    end
+)
+
+createActionButton(
+    playerPage,
+    "RESET CAMERA",
+    function()
+
+        Settings.FirstPerson = false
+        Settings.CameraShake = false
+
+        player.CameraMode = Enum.CameraMode.Classic
+
+        if shakeConnection then
+            shakeConnection:Disconnect()
+            shakeConnection = nil
+        end
+
+        local camera = Workspace.CurrentCamera
+
+        if camera then
+            camera.FieldOfView = Defaults.FOV
+        end
+
+        if toggleRefresh.FirstPerson then
+            toggleRefresh.FirstPerson()
+        end
+
+        if toggleRefresh.CameraShake then
+            toggleRefresh.CameraShake()
+        end
+
+        if sliderRefresh.FOV then
+            sliderRefresh.FOV(Defaults.FOV)
+        end
+    end
+)
+
+toggleRefresh.ESP = createToggle(
+    visuals,
+    "Player ESP",
+    "ESP",
+    updateESP
+)
+
+toggleRefresh.TeamColors = createToggle(
+    visuals,
+    "Team Colors",
+    "TeamColors",
+    refreshESP
+)
+
+toggleRefresh.ESPNames = createToggle(
+    visuals,
+    "Player Names",
+    "ESPNames",
+    refreshESP
+)
+
+toggleRefresh.ESPDistance = createToggle(
+    visuals,
+    "Distance Labels",
+    "ESPDistance",
+    refreshESP
+)
+
+createSlider(
+    visuals,
+    "ESP Transparency",
+    "ESPTransparency",
+    0,
+    100,
+    function(value)
+        Settings.ESPTransparency = value/100
+        refreshESP()
+    end
+)
+
+local espUpdateConnection = RunService.Heartbeat:Connect(function()
+
+    if not Settings.ESP or not root then return end
+
+    for target,data in pairs(espObjects) do
+
+        local targetCharacter = target.Character
+
+        local targetRoot = targetCharacter
+            and targetCharacter:FindFirstChild("HumanoidRootPart")
+
+        if targetRoot and data.text then
+
+            local distance = math.floor(
+                (root.Position-targetRoot.Position).Magnitude
+            )
+
+            local nameText = Settings.ESPNames
+                and target.DisplayName
+                or ""
+
+            local distanceText = Settings.ESPDistance
+                and tostring(distance).." studs"
+                or ""
+
+            data.text.Text = nameText
+                .. ((nameText ~= "" and distanceText ~= "") and "\n" or "")
+                .. distanceText
+        end
+    end
+end)
+
+local function updateSprint(enabled)
+
+    sprintHeld = enabled
+
+    if humanoid then
+        humanoid.WalkSpeed = enabled
+            and Settings.SprintSpeed
+            or Settings.WalkSpeed
+    end
+end
+
+UIS.InputBegan:Connect(function(input,processed)
+
+    if input.KeyCode == Enum.KeyCode.LeftShift and not processed then
+        updateSprint(true)
+    end
+end)
+
+UIS.InputEnded:Connect(function(input)
+
+    if input.KeyCode == Enum.KeyCode.LeftShift then
+        updateSprint(false)
+    end
+end)
+
+local function applyTheme(color)
+
+    C.Accent = color
+
+    mainStroke.Color = color
+    headerLine.BackgroundColor3 = color
+    logo.BackgroundColor3 = color
+    subtitle.TextColor3 = color
+
+    for _,obj in ipairs(gui:GetDescendants()) do
+
+        if obj:IsA("UIStroke") and obj.Name == "AccentStroke" then
+            obj.Color = color
+
+        elseif obj:IsA("Frame") and obj.Name == "AccentElement" then
+            obj.BackgroundColor3 = color
+        end
+    end
+
+    for _,button in pairs(tabButtons) do
+
+        local icon = button:FindFirstChildWhichIsA("TextLabel")
+
+        if icon then
+            icon.TextColor3 = color
+        end
+    end
+end
+
+local themeHeading = Instance.new("TextLabel")
+themeHeading.Size = UDim2.new(1,0,0,30)
+themeHeading.BackgroundTransparency = 1
+themeHeading.Text = "COLOR THEMES"
+themeHeading.TextColor3 = C.White
+themeHeading.Font = Enum.Font.GothamBlack
+themeHeading.TextSize = 14
+themeHeading.TextXAlignment = Enum.TextXAlignment.Left
+themeHeading.Parent = settingsPage
+
+local function createThemeButton(name,color)
+
+    local button = Instance.new("TextButton")
+    button.Size = UDim2.new(1,0,0,38)
+    button.BackgroundColor3 = C.Panel
+    button.Text = "    "..string.upper(name)
+    button.TextColor3 = C.White
+    button.TextXAlignment = Enum.TextXAlignment.Left
+    button.Font = Enum.Font.GothamBold
+    button.TextSize = 11
+    button.Parent = settingsPage
+
+    Instance.new("UICorner",button).CornerRadius =
+        UDim.new(0,7)
+
+    local dot = Instance.new("Frame")
+    dot.Size = UDim2.fromOffset(17,17)
+    dot.Position = UDim2.new(1,-30,.5,-8)
+    dot.BackgroundColor3 = color
+    dot.Parent = button
+
+    Instance.new("UICorner",dot).CornerRadius =
+        UDim.new(1,0)
+
+    button.MouseButton1Click:Connect(function()
+        applyTheme(color)
+    end)
+end
+
+createThemeButton("Electric Blue",Themes.Blue)
+createThemeButton("Purple",Themes.Purple)
+createThemeButton("Crimson Red",Themes.Red)
+createThemeButton("Neon Cyan",Themes.Cyan)
+
+local savedPreset
+
+local function savePreset()
+
+    savedPreset = {}
+
+    for key,value in pairs(Settings) do
+
+        if type(value) == "number" then
+            savedPreset[key] = value
+        end
+    end
+
+    print("NIGHT HUB: Preset saved!")
+end
+
+local function loadPreset()
+
+    if not savedPreset then
+        warn("NIGHT HUB: No saved preset!")
+        return
+    end
+
+    for key,value in pairs(savedPreset) do
+
+        Settings[key] = value
+
+        if sliderRefresh[key] then
+            sliderRefresh[key](value)
+        end
+    end
+
+    if humanoid then
+        humanoid.WalkSpeed = Settings.WalkSpeed
+        humanoid.UseJumpPower = true
+        humanoid.JumpPower = Settings.JumpPower
+    end
+
+    Workspace.Gravity = Settings.Gravity
+
+    if Workspace.CurrentCamera then
+        Workspace.CurrentCamera.FieldOfView = Settings.FOV
+    end
+
+    refreshESP()
+
+    print("NIGHT HUB: Preset loaded!")
+end
+
+createActionButton(
+    settingsPage,
+    "SAVE CURRENT PRESET",
+    savePreset
+)
+
+createActionButton(
+    settingsPage,
+    "LOAD SAVED PRESET",
+    loadPreset
+)
+
+createActionButton(
+    settingsPage,
+    "RESET ALL SLIDERS",
+    function()
+
+        for key,value in pairs(Defaults) do
+
+            Settings[key] = value
+
+            if sliderRefresh[key] then
+                sliderRefresh[key](value)
+            end
+        end
+
+        if humanoid then
+            humanoid.WalkSpeed = Settings.WalkSpeed
+            humanoid.UseJumpPower = true
+            humanoid.JumpPower = Settings.JumpPower
+        end
+
+        Workspace.Gravity = Settings.Gravity
+
+        if Workspace.CurrentCamera then
+            Workspace.CurrentCamera.FieldOfView = Settings.FOV
+        end
+    end
+)
+
+sidebar.Size = UDim2.new(0,155,1,-91)
+content.Size = UDim2.new(1,-155,1,-91)
+
+local statusBar = Instance.new("Frame")
+statusBar.Size = UDim2.new(1,0,0,31)
+statusBar.Position = UDim2.new(0,0,1,-31)
+statusBar.BackgroundColor3 = C.Panel
+statusBar.Parent = main
+
+local statusLine = Instance.new("Frame")
+statusLine.Size = UDim2.new(1,0,0,1)
+statusLine.BackgroundColor3 = C.Accent
+statusLine.Parent = statusBar
+
+local function statusLabel(text,x,width)
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.fromOffset(width,25)
+    label.Position = UDim2.fromOffset(x,3)
+    label.BackgroundTransparency = 1
+    label.Text = text
+    label.TextColor3 = C.Accent
+    label.Font = Enum.Font.GothamBold
+    label.TextSize = 9
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = statusBar
+
+    return label
+end
+
+local fpsLabel = statusLabel("FPS: --",12,95)
+local pingLabel = statusLabel("PING: --",115,100)
+local speedLabel = statusLabel("SPEED: 16",225,115)
+local stateLabel = statusLabel("NIGHT HUB V7",360,180)
+
+local frames = 0
+local elapsed = 0
+
+local performanceConnection = RunService.RenderStepped:Connect(function(dt)
+
+    frames += 1
+    elapsed += dt
+
+    if elapsed >= 1 then
+
+        fpsLabel.Text = "FPS: "..math.floor(frames/elapsed)
+
+        local success,ping = pcall(function()
+            return player:GetNetworkPing()*1000
+        end)
+
+        pingLabel.Text = success
+            and "PING: "..math.floor(ping).." MS"
+            or "PING: N/A"
+
+        frames = 0
+        elapsed = 0
+    end
+
+    if humanoid then
+        speedLabel.Text = "SPEED: "..math.floor(humanoid.WalkSpeed)
+    end
+
+    stateLabel.Text = Settings.Fly
+        and "FLY ACTIVE"
+        or sprintHeld
+        and "SPRINT ACTIVE"
+        or "NIGHT HUB V7"
+end)
+
+UIS.JumpRequest:Connect(function()
+
+    if Settings.InfiniteJump and humanoid then
+        humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+    end
+end)
+
+UIS.InputBegan:Connect(function(input)
+
+    if input.KeyCode == Enum.KeyCode.RightShift then
+        main.Visible = not main.Visible
+    end
+end)
+
+player.CharacterAdded:Connect(function(char)
+
+    Settings.Fly = false
+    Settings.Noclip = false
+
+    stopFly()
+    stopNoclip()
+
+    character = char
+    humanoid = char:WaitForChild("Humanoid")
+    root = char:WaitForChild("HumanoidRootPart")
+
+    humanoid.WalkSpeed = Settings.WalkSpeed
+    humanoid.UseJumpPower = true
+    humanoid.JumpPower = Settings.JumpPower
+
+    if sprintHeld then
+        updateSprint(true)
+    end
+
+    if Settings.FirstPerson then
+        player.CameraMode = Enum.CameraMode.LockFirstPerson
+    end
+
+    if Settings.ESP then
+        task.wait(.5)
+        updateESP(true)
+    end
+
+    if toggleRefresh.Fly then
+        toggleRefresh.Fly()
+    end
+
+    if toggleRefresh.Noclip then
+        toggleRefresh.Noclip()
+    end
+end)
+
+local closed = false
+
+local function cleanup()
+
+    if closed then return end
+    closed = true
+
+    Settings.Fly = false
+    Settings.Noclip = false
+    Settings.ESP = false
+    Settings.CameraShake = false
+
+    stopFly()
+    stopNoclip()
+
+    if shakeConnection then
+        shakeConnection:Disconnect()
+    end
+
+    espUpdateConnection:Disconnect()
+    performanceConnection:Disconnect()
+
+    player.CameraMode = Enum.CameraMode.Classic
+
+    for target in pairs(espObjects) do
+        removeESP(target)
+    end
+
+    gui:Destroy()
+end
+
+close.MouseButton1Click:Connect(cleanup)
+
+main.Size = UDim2.fromOffset(0,0)
+
+TweenService:Create(
+    main,
+    TweenInfo.new(
+        .5,
+        Enum.EasingStyle.Back,
+        Enum.EasingDirection.Out
+    ),
+    {
+        Size = UDim2.fromOffset(670,490)
+    }
+):Play()
+
+print("====================================")
+print("       NIGHT HUB V7 ULTIMATE")
+print("       MIDNIGHT BLUE EDITION")
+print("       SUCCESSFULLY LOADED")
+print("====================================")
